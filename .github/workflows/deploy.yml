@@ -23,7 +23,7 @@ jobs:
       - name: Download city from Releases
         env:
           GH_TOKEN: ${{ github.token }}
-                run: gh release download beautiful-city.glb --repo "$GITHUB_REPOSITORY" --pattern beautiful_city.glb --clobber
+        run: gh release download beautiful-city.glb --repo "$GITHUB_REPOSITORY" --pattern beautiful_city.glb --clobber
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
