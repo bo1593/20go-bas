@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ميكروباص المدينة - خط بورسعيد 5000</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:#1a1510;color:#fff;font-family:Cairo,Tahoma,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0}
+.hud{
+  position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  display:flex;gap:22px;align-items:center;
+  background:rgba(20,18,16,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 24px;
+  font-weight:800;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.38);pointer-events:none;white-space:nowrap;
+}
+.hud span{display:inline-flex;align-items:center;gap:6px;text-shadow:0 2px 4px #000}
+#msg{
+  position:fixed;top:calc(68px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;
+}
+#arrow{font-size:44px;color:#ffc940;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.75));transition:transform .06s linear}
+#text{
+  margin-top:4px;background:rgba(15,12,10,.58);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px 16px;
+  font-size:15px;font-weight:800;text-shadow:0 2px 6px #000;white-space:nowrap;
+}
+/* فقاعة كلام الركاب المصري */
+#bubble{
+  position:fixed;top:calc(154px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) translateY(8px);
+  background:linear-gradient(135deg,rgba(255,212,92,.96),rgba(232,122,36,.96));
+  color:#17120c;font-weight:900;font-size:16px;padding:8px 20px;border-radius:999px;
+  box-shadow:0 10px 26px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.75);
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;white-space:nowrap;z-index:8;
+}
+#bubble.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#map{
+  position:fixed;right:18px;top:calc(16px + env(safe-area-inset-top,0px));
+  width:118px;height:118px;border-radius:50%;
+  background:rgba(18,20,24,.68);border:2.5px solid rgba(255,255,255,.65);
+  box-shadow:0 6px 22px rgba(0,0,0,.5);
+}
+button{
+  font-family:inherit;color:#fff;
+  background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:2px solid rgba(255,255,255,.45);border-radius:50%;
+  width:72px;height:72px;font-size:20px;font-weight:900;touch-action:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;transition:transform .08s,background .08s;
+}
+button:active{transform:scale(.92);background:rgba(255,205,80,.35)}
+#cam{position:fixed;left:18px;top:calc(16px + env(safe-area-inset-top,0px));width:48px;height:48px;font-size:18px}
+#horn{
+  position:fixed;left:18px;bottom:calc(156px + env(safe-area-inset-bottom,0px));
+  width:auto;height:42px;border-radius:999px;padding:0 18px;font-size:14px;
+  display:inline-flex;align-items:center;gap:8px;z-index:8;
+  cursor:grab;touch-action:none;
+  background:rgba(28,24,20,.78);border-color:rgba(255,201,64,.65);
+}
+#horn.dragging{cursor:grabbing;transform:scale(1.06);border-color:#ffc940;box-shadow:0 0 20px rgba(255,201,64,.45)}
+.pad-left{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;direction:ltr}
+.pad-right{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:16px;align-items:flex-end;direction:ltr}
+.btn-gas{width:84px;height:84px;font-size:18px;border-color:rgba(255,255,255,.65)}
+.btn-brake{width:68px;height:68px;font-size:15px}
+#start{
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at center,rgba(35,24,18,.84),rgba(12,9,8,.95));
+  backdrop-filter:blur(6px);text-align:center;padding:24px;z-index:10;
+}
+#start h1{font-size:40px;margin:0 0 10px;color:#ffc940}
+#start p{font-size:16px;max-width:540px;line-height:1.7;color:#f3eadc;margin:0 0 16px}
+#start code{background:rgba(255,255,255,.12);padding:2px 6px;border-radius:4px;direction:ltr;display:inline-block}
+.file-pickers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:14px}
+.file-btn{
+  border-radius:10px;width:auto;height:auto;padding:8px 14px;font-size:13px;font-weight:700;
+  background:rgba(255,255,255,.14);border:1px dashed rgba(255,220,140,.6);
+}
+#start button#go{
+  border-radius:14px;width:auto;height:56px;padding:0 46px;
+  background:linear-gradient(135deg,#e87a24,#d9481f);border:1px solid rgba(255,220,160,.4);
+  font-size:20px;box-shadow:0 10px 30px rgba(217,72,31,.45);
+}
+#status{font-size:13px;color:#ffd46b;margin-bottom:14px;max-width:560px}
+@media(max-width:600px){
+  .hud{font-size:13px;gap:12px;padding:5px 14px}
+  #map{width:92px;height:92px;top:calc(54px + env(safe-area-inset-top,0px));right:12px}
+  #cam{top:calc(54px + env(safe-area-inset-top,0px));left:12px}
+  .btn-gas{width:72px;height:72px;font-size:16px}
+  .btn-brake,button{width:60px;height:60px;font-size:15px}
+  #bubble{font-size:14px;top:calc(142px + env(safe-area-inset-top,0px))}
+}
+
+#fsBtn{position:fixed;left:76px;top:calc(16px + env(safe-area-inset-top,0px));width:48px;height:48px;font-size:17px;z-index:6}
+#rotateHint{
+  position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(14,11,9,.94);backdrop-filter:blur(8px);z-index:20;text-align:center;padding:24px;
+}
+#rotateHint.show{display:flex}
+#rotateHint h2{margin:0 0 8px;color:#ffc940;font-size:26px}
+#rotateHint p{margin:0 0 16px;color:#f3eadc;font-size:15px}
+#rotateHint button{width:auto;height:46px;border-radius:12px;padding:0 24px;font-size:15px;background:#e87a24;border-color:rgba(255,220,160,.5)}
+@media(max-width:600px){
+  #fsBtn{top:calc(54px + env(safe-area-inset-top,0px));left:68px}
+}
+
+
+/* إزالة العلامة الزرقاء عند اللمس وتثبيت أزرار التحكم */
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* أزرار علوية إضافية: إيقاف/إعدادات وراديو القرآن */
+#pauseBtn{
+  position:fixed;left:132px;top:calc(16px + env(safe-area-inset-top,0px));
+  width:48px;height:48px;font-size:18px;z-index:6;
+}
+#radioBtn{
+  position:fixed;left:188px;top:calc(16px + env(safe-area-inset-top,0px));
+  width:auto;height:48px;border-radius:999px;padding:0 16px;font-size:13px;font-weight:800;
+  display:inline-flex;align-items:center;gap:6px;z-index:6;
+}
+#radioBtn.playing{
+  background:rgba(46,160,92,.38);
+  border-color:rgba(120,255,170,.85);
+  box-shadow:0 0 18px rgba(46,160,92,.35);
+}
+
+/* دواسات التحكم على اليمين */
+.pad-right{
+  position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:12px;align-items:flex-end;direction:ltr;z-index:6;
+}
+.pedal{
+  position:relative;border-radius:14px 14px 8px 8px;
+  background:linear-gradient(180deg,rgba(46,48,54,.92),rgba(18,20,24,.96));
+  border:2px solid rgba(255,255,255,.32);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.16);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:8px 6px;font-size:11px;font-weight:900;letter-spacing:.2px;
+  transition:transform .07s ease,box-shadow .07s ease,border-color .07s ease;
+}
+.pedal::before{
+  content:"";position:absolute;top:10px;left:16%;right:16%;height:52%;
+  border-radius:8px;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.14) 0 4px,transparent 4px 9px);
+  pointer-events:none;
+}
+.pedal:active,.pedal.active{
+  transform:translateY(5px) scale(.97);
+  box-shadow:0 3px 10px rgba(0,0,0,.65);
+}
+.pedal-handbrake{
+  width:54px;height:74px;
+  border-color:rgba(255,95,85,.72);
+  background:linear-gradient(180deg,rgba(92,26,24,.92),rgba(34,12,12,.96));
+}
+.pedal-handbrake.engaged{
+  border-color:#ff5c5c;
+  box-shadow:0 0 18px rgba(255,70,70,.55),inset 0 0 12px rgba(255,70,70,.35);
+}
+.pedal-brake{
+  width:66px;height:86px;
+  border-color:rgba(255,150,70,.72);
+}
+.pedal-gas{
+  width:76px;height:112px;
+  border-color:rgba(95,235,140,.75);
+  background:linear-gradient(180deg,rgba(32,74,48,.92),rgba(14,28,20,.96));
+}
+
+/* عجلة قيادة (طارة) بديلة للأسهم */
+.pad-left{
+  position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:14px;direction:ltr;z-index:6;
+}
+#wheelWrap{
+  position:fixed;left:20px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:136px;height:136px;display:none;align-items:center;justify-content:center;z-index:6;
+}
+#wheelWrap.show{display:flex}
+#wheel{
+  width:130px;height:130px;border-radius:50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,.12), rgba(0,0,0,.55) 72%),
+    repeating-conic-gradient(from -90deg, rgba(255,255,255,.04) 0deg 8deg, transparent 8deg 16deg);
+  border:13px solid #1e2127;
+  box-shadow:
+    0 12px 28px rgba(0,0,0,.72),
+    inset 0 0 0 3px #3a3f4a,
+    inset 0 0 14px rgba(0,0,0,.85),
+    0 0 0 2px rgba(255,201,64,.35);
+  position:relative;touch-action:none;transition:transform .04s linear;
+}
+.wheel-spoke-h{
+  position:absolute;left:8%;right:8%;top:50%;height:14px;transform:translateY(-50%);
+  background:linear-gradient(180deg,#393e48,#1b1e24);
+  border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none;
+}
+.wheel-spoke-v{
+  position:absolute;left:50%;top:52%;bottom:8%;width:14px;transform:translateX(-50%);
+  background:linear-gradient(90deg,#252930,#3d434e,#1b1e24);
+  border-radius:0 0 8px 8px;pointer-events:none;
+}
+.wheel-top-mark{
+  position:absolute;top:-2px;left:50%;width:12px;height:18px;transform:translateX(-50%);
+  background:#ffc940;border-radius:0 0 5px 5px;box-shadow:0 0 8px rgba(255,201,64,.65);pointer-events:none;
+}
+.wheel-hub{
+  position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #484e5a, #191c22 78%);
+  border:2px solid rgba(255,255,255,.22);
+  box-shadow:0 4px 12px rgba(0,0,0,.7),inset 0 1px 2px rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:900;color:#ffc940;letter-spacing:.3px;pointer-events:none;
+}
+.wheel-grip{
+  position:absolute;left:50%;top:50%;width:104px;height:104px;transform:translate(-50%,-50%);
+  border-radius:50%;border:2px dashed rgba(255,255,255,.09);pointer-events:none;
+}
+
+/* قائمة إعدادات إيقاف اللعبة */
+#pauseMenu{
+  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(12,10,8,.84);backdrop-filter:blur(8px);z-index:18;padding:20px;
+}
+#pauseMenu.show{display:flex}
+.pause-card{
+  width:100%;max-width:420px;background:rgba(26,23,20,.96);
+  border:1px solid rgba(255,220,140,.35);border-radius:20px;padding:24px;
+  box-shadow:0 18px 46px rgba(0,0,0,.65);text-align:right;
+}
+.pause-card h2{margin:0 0 16px;color:#ffc940;font-size:24px;text-align:center}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px;font-weight:700;
+}
+.seg{display:flex;gap:6px}
+.seg button{
+  width:auto;height:36px;border-radius:10px;padding:0 14px;font-size:13px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);
+}
+.seg button.active{
+  background:linear-gradient(135deg,#e87a24,#d9481f);border-color:#ffd46b;
+}
+.pause-actions{display:flex;gap:10px;margin-top:20px}
+.pause-actions button{
+  flex:1;width:auto;height:46px;border-radius:12px;font-size:15px;
+}
+#resumeBtn{background:linear-gradient(135deg,#2ea05c,#1f7a43);border-color:rgba(140,255,180,.4)}
+#restartBtn{background:rgba(255,255,255,.14)}
+
+@media(max-width:600px){
+  #pauseBtn{top:calc(54px + env(safe-area-inset-top,0px));left:124px}
+  #radioBtn{top:calc(54px + env(safe-area-inset-top,0px));left:178px;padding:0 11px;font-size:12px}
+  .pedal-handbrake{width:46px;height:66px}
+  .pedal-brake{width:56px;height:76px}
+  .pedal-gas{width:64px;height:98px}
+  #wheelWrap{width:116px;height:116px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  #wheel{width:110px;height:110px;border-width:11px}
+  .wheel-hub{width:38px;height:38px;font-size:9px}
+}
+
+</style>
+</head>
+<body>
+<div class="hud">
+  <span id="speed">⚡ 0 كم/س</span>
+  <span id="money">💰 0 جنيه</span>
+  <span id="time">⏱ 90 ثانية</span>
+</div>
+<div id="msg">
+  <span id="arrow">▲</span>
+  <div id="text">جاري تجهيز العالم…</div>
+</div>
+<div id="bubble"></div>
+<canvas id="map" width="236" height="236"></canvas>
+<button id="fsBtn" aria-label="ملء الشاشة">⛶</button>
+<div id="rotateHint">
+  <h2>لف الموبايل بالعرض 📱↔️</h2>
+  <p>اللعبة مصممة للعب بالعرض في المتصفح. اضغط تحت لطلب ملء الشاشة والوضع الأفقي.</p>
+  <button id="forceLandscape">ملء الشاشة بالعرض</button>
+</div>
+<button id="pauseBtn" aria-label="إيقاف وإعدادات">⏸</button>
+<button id="radioBtn" aria-label="راديو القرآن الكريم">📻 قرآن</button>
+<button id="cam" aria-label="تغيير الكاميرا">🎥</button>
+<button id="horn" aria-label="كلاكس">كلاكس 📢</button>
+
+<div class="pad-left" id="arrowsPad">
+  <button data-k="l" aria-label="شمال">◀</button>
+  <button data-k="r" aria-label="يمين">▶</button>
+</div>
+<div id="wheelWrap" aria-label="طارة القيادة">
+  <div id="wheel">
+    <span class="wheel-top-mark"></span>
+    <span class="wheel-grip"></span>
+    <span class="wheel-spoke-h"></span>
+    <span class="wheel-spoke-v"></span>
+    <span class="wheel-hub">TOYOTA</span>
+  </div>
+</div>
+<div class="pad-right">
+  <button class="pedal pedal-handbrake" id="handbrakeBtn" aria-label="فرامل يد">يد</button>
+  <button class="pedal pedal-brake" data-k="b" aria-label="فرامل">فرامل</button>
+  <button class="pedal pedal-gas" data-k="g" aria-label="بنزين">بنزين</button>
+</div>
+
+<div id="pauseMenu" role="dialog" aria-modal="true" aria-label="إعدادات اللعبة">
+  <div class="pause-card">
+    <h2>إعدادات اللعبة</h2>
+    <div class="setting-row">
+      <span>طريقة التوجيه</span>
+      <div class="seg">
+        <button id="modeArrows" class="active" type="button">أسهم</button>
+        <button id="modeWheel" type="button">طارة</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>صوت السيارة</span>
+      <div class="seg">
+        <button id="carSoundOn" class="active" type="button">تشغيل</button>
+        <button id="carSoundOff" type="button">كتم</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>راديو القرآن الكريم</span>
+      <div class="seg">
+        <button id="radioOnBtn" type="button">تشغيل</button>
+        <button id="radioOffBtn" class="active" type="button">إيقاف</button>
+      </div>
+    </div>
+    <div class="pause-actions">
+      <button id="resumeBtn" type="button">استئناف</button>
+      <button id="restartBtn" type="button">إعادة</button>
+    </div>
+  </div>
+</div>
+
+<div id="start">
+  <h1>ميكروباص المدينة — خط بورسعيد 5000</h1>
+  <p>
+    الركاب بيظهروا بره بيشاوروا، ولما تقف وتركبهم بيقعدوا <strong>جوه الميكروباص</strong> على الكراسي وبتسمع وتقرأ كلامهم المصري.<br>
+    يتم التحميل التلقائي من ملفات <code>.glb</code> المرفقة بجانب <code>index.html</code>.
+  </p>
+
+  <div id="status">جاري فحص الموديلات…</div>
+  <button id="go">يلا حمّل</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const T = THREE, $ = id => document.getElementById(id);
+
+const CHUNK_SIZE = 160;
+const VIEW_RADIUS = 1;
+
+const CANDIDATES = {
+  cityA: [
+    './beautiful-city.glb', './beautiful_city.glb', './city1.glb',
+    './2c02d343100f4e129f6d26ebdae128e3.glb', './beautiful-city.gltf'
+  ],
+  cityB: [
+    './tokyo-scene.glb', './tokyo_scene.glb', './tokyo.glb', './city2.glb',
+    './69f46107fc754935b12042625d80f43e.glb', './tokyo-scene.gltf'
+  ],
+  bus: [
+    './59dcb878d0a540f59bafd7d48eb8bea0.glb',
+    './hiace.glb', './toyota-hiace.glb', './microbus.glb', './bus.glb'
+  ]
+};
+
+const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.shadowMap.enabled = true;
+R.shadowMap.type = T.PCFSoftShadowMap;
+R.toneMapping = T.ACESFilmicToneMapping;
+R.toneMappingExposure = 1.08;
+R.outputEncoding = T.sRGBEncoding;
+document.body.prepend(R.domElement);
+
+const S = new T.Scene();
+const C = new T.PerspectiveCamera(58, 1, 0.4, 900);
+S.fog = new T.FogExp2(0xe2c7a4, 0.0028);
+
+function resize() {
+  R.setSize(innerWidth, innerHeight);
+  C.aspect = innerWidth / innerHeight;
+  C.fov = C.aspect < 1 ? 74 : 56;
+  C.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function tex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'));
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+}
+S.background = tex(1024, 512, g => {
+  const l = g.createLinearGradient(0, 0, 0, 320);
+  l.addColorStop(0, '#2c4e78'); l.addColorStop(0.45, '#788fae');
+  l.addColorStop(0.75, '#d7b08e'); l.addColorStop(1, '#f7dfc0');
+  g.fillStyle = l; g.fillRect(0, 0, 1024, 512);
+});
+S.background.mapping = T.EquirectangularReflectionMapping;
+const pmrem = new T.PMREMGenerator(R);
+S.environment = pmrem.fromEquirectangular(S.background).texture;
+pmrem.dispose();
+
+S.add(new T.HemisphereLight(0xffe1b8, 0x5a4a38, 0.9));
+const sun = new T.DirectionalLight(0xffd296, 2.0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, far: 320 });
+sun.shadow.bias = -0.0004;
+S.add(sun, sun.target);
+
+const ground = new T.Mesh(
+  new T.PlaneGeometry(2400, 2400),
+  new T.MeshStandardMaterial({ color: 0x3b3b3d, roughness: 0.92 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+ground.receiveShadow = true;
+S.add(ground);
+
+// ======================================================
+// شخصيات واقعية بأنيميشن مفصلي (مشي، تشويح، جلوس داخل الميكروباص)
+// ======================================================
+function createRealisticPerson(opts = {}) {
+  const {
+    shirtColor = 0x2f6f8f,
+    pantsColor = 0x283142,
+    skinColor = 0xb58060,
+    hairColor = 0x1b1410,
+    hasHijab = false,
+    bagColor = null
+  } = opts;
+
+  const root = new T.Group();
+  const shirtMat = new T.MeshStandardMaterial({ color: shirtColor, roughness: 0.78 });
+  const pantsMat = new T.MeshStandardMaterial({ color: pantsColor, roughness: 0.85 });
+  const skinMat  = new T.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
+  const hairMat  = new T.MeshStandardMaterial({ color: hasHijab ? shirtColor : hairColor, roughness: 0.8 });
+  const shoeMat  = new T.MeshStandardMaterial({ color: 0x161618, roughness: 0.7 });
+
+  const hips = new T.Group(); hips.position.y = 1.02; root.add(hips);
+  const torso = new T.Mesh(new T.CylinderGeometry(0.22, 0.18, 0.66, 14), shirtMat);
+  torso.position.y = 0.34; torso.scale.set(1.15, 1, 0.72); torso.castShadow = true; hips.add(torso);
+
+  const chest = new T.Mesh(new T.SphereGeometry(0.21, 14, 12), shirtMat);
+  chest.position.y = 0.64; chest.scale.set(1.18, 0.65, 0.78); chest.castShadow = true; hips.add(chest);
+
+  const neck = new T.Mesh(new T.CylinderGeometry(0.065, 0.075, 0.14, 10), skinMat);
+  neck.position.y = 0.76; hips.add(neck);
+
+  const headPivot = new T.Group(); headPivot.position.y = 0.86; hips.add(headPivot);
+  const head = new T.Mesh(new T.SphereGeometry(0.145, 16, 14), skinMat);
+  head.position.y = 0.12; head.scale.set(0.92, 1.12, 0.96); head.castShadow = true; headPivot.add(head);
+
+  const hair = new T.Mesh(
+    new T.SphereGeometry(hasHijab ? 0.165 : 0.155, 16, 14, 0, Math.PI * 2, 0, hasHijab ? Math.PI * 0.88 : Math.PI * 0.62),
+    hairMat
+  );
+  hair.position.set(0, hasHijab ? 0.11 : 0.14, hasHijab ? -0.01 : -0.025);
+  hair.rotation.x = hasHijab ? 0.12 : -0.25;
+  hair.castShadow = true; headPivot.add(hair);
+
+  // ملامح وجه خفيفة (عينان وحاجبان)
+  const eyeMat = new T.MeshBasicMaterial({ color: 0x161210 });
+  for (const s of [-1, 1]) {
+    const eye = new T.Mesh(new T.SphereGeometry(0.016, 8, 8), eyeMat);
+    eye.position.set(s * 0.048, 0.13, 0.132); headPivot.add(eye);
+  }
+
+  function makeLimb(isLeg) {
+    const upper = new T.Group();
+    const lenU = isLeg ? 0.46 : 0.30;
+    const lenL = isLeg ? 0.46 : 0.29;
+    const mU = isLeg ? pantsMat : shirtMat;
+    const mL = isLeg ? pantsMat : skinMat;
+
+    const uMesh = new T.Mesh(new T.CylinderGeometry(isLeg ? 0.085 : 0.062, isLeg ? 0.072 : 0.052, lenU, 10), mU);
+    uMesh.position.y = -lenU / 2; uMesh.castShadow = true; upper.add(uMesh);
+
+    const joint = new T.Group(); joint.position.y = -lenU; upper.add(joint);
+    const lMesh = new T.Mesh(new T.CylinderGeometry(isLeg ? 0.068 : 0.05, isLeg ? 0.052 : 0.04, lenL, 10), mL);
+    lMesh.position.y = -lenL / 2; lMesh.castShadow = true; joint.add(lMesh);
+
+    const foot = new T.Mesh(new T.BoxGeometry(isLeg ? 0.12 : 0.08, isLeg ? 0.08 : 0.08, isLeg ? 0.24 : 0.1), isLeg ? shoeMat : skinMat);
+    foot.position.set(0, -lenL - 0.03, isLeg ? 0.06 : 0); foot.castShadow = true; joint.add(foot);
+
+    return { upper, joint };
+  }
+
+  const legL = makeLimb(true); legL.upper.position.set(-0.11, 0, 0); hips.add(legL.upper);
+  const legR = makeLimb(true); legR.upper.position.set( 0.11, 0, 0); hips.add(legR.upper);
+  const armL = makeLimb(false); armL.upper.position.set(-0.27, 0.66, 0); hips.add(armL.upper);
+  const armR = makeLimb(false); armR.upper.position.set( 0.27, 0.66, 0); hips.add(armR.upper);
+
+  if (bagColor) {
+    const bag = new T.Mesh(new T.BoxGeometry(0.24, 0.28, 0.12), new T.MeshStandardMaterial({ color: bagColor, roughness: 0.7 }));
+    bag.position.set(0, 0.36, -0.18); hips.add(bag);
+  }
+
+  return { root, hips, headPivot, legL, legR, armL, armR };
+}
+
+function animatePerson(p, mode, t, phase = 0) {
+  const s = Math.sin(t + phase);
+  const c = Math.cos(t + phase);
+  if (mode === 'walk') {
+    p.hips.position.y = 1.02 + Math.abs(c) * 0.04;
+    p.legL.upper.rotation.x = s * 0.62; p.legL.joint.rotation.x = -Math.max(0, -c) * 0.55;
+    p.legR.upper.rotation.x = -s * 0.62; p.legR.joint.rotation.x = -Math.max(0, c) * 0.55;
+    p.armL.upper.rotation.x = -s * 0.5; p.armL.joint.rotation.x = -0.25;
+    p.armR.upper.rotation.x = s * 0.5; p.armR.joint.rotation.x = -0.25;
+    p.headPivot.rotation.y = s * 0.08;
+  } else if (mode === 'wave') {
+    p.hips.position.y = 1.01 + Math.sin(t * 2 + phase) * 0.02;
+    p.legL.upper.rotation.x = 0; p.legL.joint.rotation.x = 0;
+    p.legR.upper.rotation.x = 0; p.legR.joint.rotation.x = 0;
+    p.armL.upper.rotation.x = -0.2; p.armL.joint.rotation.x = -0.3;
+    // تشويح اليد اليمنى للركوب
+    p.armR.upper.rotation.z = -2.45 + Math.sin(t * 7 + phase) * 0.32;
+    p.armR.upper.rotation.x = -0.2;
+    p.headPivot.rotation.y = Math.sin(t * 1.5 + phase) * 0.25;
+  } else if (mode === 'sit') {
+    // وضعية الجلوس الواقعية داخل الميكروباص
+    p.hips.position.y = 0.52;
+    p.legL.upper.rotation.x = -1.45; p.legL.joint.rotation.x = 1.38;
+    p.legR.upper.rotation.x = -1.45; p.legR.joint.rotation.x = 1.38;
+    p.armL.upper.rotation.x = -0.55; p.armL.joint.rotation.x = -0.85;
+    p.armR.upper.rotation.x = -0.55; p.armR.joint.rotation.x = -0.85;
+    p.hips.rotation.x = 0.05 + Math.sin(t * 2.2 + phase) * 0.03;
+    p.headPivot.rotation.y = Math.sin(t * 0.9 + phase) * 0.22;
+  }
+}
+
+// ======================================================
+// الميكروباص (خط بورسعيد 5000) + ركاب داخل المقصورة
+// ======================================================
+const bus = new T.Group();
+S.add(bus);
+
+// مقصورة الركاب الداخلية (بتظهر من الشبابيك ومع الكاميرا الداخلية)
+const cabin = new T.Group();
+bus.add(cabin);
+const seatMat = new T.MeshStandardMaterial({ color: 0x263244, roughness: 0.85 });
+const seatRows = [
+  [-0.58, -1.65], [0.58, -1.65],
+  [-0.58, -0.55], [0.58, -0.55],
+  [-0.58,  0.55], [0.58,  0.55]
+];
+for (const [sx, sz] of seatRows) {
+  const base = new T.Mesh(new T.BoxGeometry(0.68, 0.14, 0.56), seatMat);
+  base.position.set(sx, 0.92, sz); cabin.add(base);
+  const back = new T.Mesh(new T.BoxGeometry(0.68, 0.68, 0.12), seatMat);
+  back.position.set(sx, 1.28, sz - 0.24); cabin.add(back);
+}
+
+// الركاب الجالسون داخل الميكروباص (يظهرون فقط عند التحميل carry = true)
+const seatedPassengers = [];
+const seatConfigs = [
+  { pos: [-0.58, 0.98, -1.65], shirt: 0xd14b4b, hijab: true,  bag: 0x5c3a21 },
+  { pos: [ 0.58, 0.98, -1.65], shirt: 0x2f8f83, hijab: false, bag: null },
+  { pos: [-0.58, 0.98, -0.55], shirt: 0xe8e4dc, hijab: false, bag: 0x222222 },
+  { pos: [ 0.58, 0.98, -0.55], shirt: 0x8f5b2f, hijab: true,  bag: null },
+  { pos: [-0.58, 0.98,  0.55], shirt: 0x3b5998, hijab: false, bag: 0x3b2818 }
+];
+seatConfigs.forEach((cfg, idx) => {
+  const p = createRealisticPerson({
+    shirtColor: cfg.shirt,
+    hasHijab: cfg.hijab,
+    bagColor: cfg.bag,
+    skinColor: idx % 2 ? 0xb58060 : 0xc69272
+  });
+  p.root.scale.setScalar(0.84);
+  p.root.position.set(...cfg.pos);
+  p.root.visible = false;
+  cabin.add(p.root);
+  seatedPassengers.push({ person: p, phase: idx * 1.3 });
+});
+
+// سائق مصري جالس خلف المقود
+const driver = createRealisticPerson({ shirtColor: 0xd8d4cc, pantsColor: 0x1f242d, skinColor: 0x9e6c4e });
+driver.root.scale.setScalar(0.82);
+driver.root.position.set(0.58, 0.98, 1.55);
+cabin.add(driver.root);
+
+// جسم الميكروباص الاحتياطي لحين تحميل ملف GLB
+const fallbackBus = new T.Group();
+bus.add(fallbackBus);
+(function() {
+  const white = new T.MeshStandardMaterial({ color: 0xf5f4f0, roughness: 0.2, metalness: 0.2 });
+  const black = new T.MeshStandardMaterial({ color: 0x16171a, roughness: 0.8 });
+  const glass = new T.MeshStandardMaterial({ color: 0x1b2b3a, roughness: 0.08, metalness: 0.7, transparent: true, opacity: 0.32 });
+  const roof = new T.Mesh(new T.BoxGeometry(2.22, 0.25, 5.4), white);
+  roof.position.y = 2.65; roof.castShadow = true; fallbackBus.add(roof);
+  const sideGlassL = new T.Mesh(new T.BoxGeometry(0.06, 0.95, 4.4), glass);
+  sideGlassL.position.set(-1.1, 2.08, -0.1); fallbackBus.add(sideGlassL);
+  const sideGlassR = sideGlassL.clone(); sideGlassR.position.x = 1.1; fallbackBus.add(sideGlassR);
+  const front = new T.Mesh(new T.BoxGeometry(2.24, 1.25, 0.6), white);
+  front.position.set(0, 1.0, 2.55); front.castShadow = true; fallbackBus.add(front);
+  const bump = new T.Mesh(new T.BoxGeometry(2.3, 0.5, 0.35), black);
+  bump.position.set(0, 0.65, 2.8); fallbackBus.add(bump);
+  for (const sx of [-1.1, 1.1]) for (const sz of [-1.7, 1.8]) {
+    const wh = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.35, 16), black);
+    wh.rotation.z = Math.PI / 2; wh.position.set(sx, 0.5, sz); fallbackBus.add(wh);
+  }
+})();
+
+// ======================================================
+// تحميل المدينتين والميكروباص
+// ======================================================
+const loader = new T.GLTFLoader();
+const cityTemplates = [];
+const activeChunks = new Map();
+
+function normalizeModel(obj, targetSize) {
+  const box = new T.Box3().setFromObject(obj);
+  const size = new T.Vector3(); box.getSize(size);
+  const maxDim = Math.max(size.x, size.z) || 1;
+  obj.scale.setScalar(targetSize / maxDim);
+  const box2 = new T.Box3().setFromObject(obj);
+  const center = new T.Vector3(); box2.getCenter(center);
+  obj.position.set(-center.x, -box2.min.y, -center.z);
+  obj.traverse(ch => { if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; } });
+  const wrap = new T.Group(); wrap.add(obj);
+  return wrap;
+}
+
+function tryLoadList(urls) {
+  return new Promise(resolve => {
+    let i = 0;
+    const next = () => {
+      if (i >= urls.length) return resolve(null);
+      loader.load(urls[i++], gltf => resolve(gltf.scene), undefined, next);
+    };
+    next();
+  });
+}
+
+function loadFromFile(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    loader.load(url, gltf => { URL.revokeObjectURL(url); resolve(gltf.scene); }, undefined, () => { URL.revokeObjectURL(url); resolve(null); });
+  });
+}
+
+function setBusModel(scene) {
+  if (!scene) return;
+  bus.remove(fallbackBus);
+  // إزالة أي موديل سابق مع الحفاظ على المقصورة الداخلية والركاب
+  [...bus.children].forEach(ch => { if (ch !== cabin) bus.remove(ch); });
+  const norm = normalizeModel(scene, 5.55);
+  // جعل زجاج الموديل شبه شفاف قليلاً ليظهر الركاب بالداخل
+  norm.traverse(ch => {
+    if (ch.isMesh && ch.material) {
+      const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+      mats.forEach(m => {
+        const n = (m.name || '').toLowerCase();
+        if (n.includes('glass') || n.includes('window') || n.includes('windshield')) {
+          m.transparent = true; m.opacity = Math.min(m.opacity || 1, 0.35); m.depthWrite = false;
+        }
+      });
+    }
+  });
+  bus.add(norm);
+}
+
+function createPlaceholderChunk() {
+  const g = new T.Group();
+  const matB = new T.MeshStandardMaterial({ color: 0xc2aa8c, roughness: 0.9 });
+  const matR = new T.MeshStandardMaterial({ color: 0x454547, roughness: 0.95 });
+  const r1 = new T.Mesh(new T.BoxGeometry(CHUNK_SIZE, 0.05, 14), matR); r1.position.y = 0.02; g.add(r1);
+  const r2 = new T.Mesh(new T.BoxGeometry(14, 0.05, CHUNK_SIZE), matR); r2.position.y = 0.02; g.add(r2);
+  for (const dx of [-35, 35]) for (const dz of [-35, 35]) {
+    const h = 14 + Math.random() * 28;
+    const b = new T.Mesh(new T.BoxGeometry(24, h, 24), matB);
+    b.position.set(dx, h / 2, dz); b.castShadow = true; b.receiveShadow = true; g.add(b);
+  }
+  return g;
+}
+
+function clearChunks() {
+  for (const chunk of activeChunks.values()) S.remove(chunk);
+  activeChunks.clear();
+}
+
+function updateChunks(px, pz) {
+  const cx = Math.floor(px / CHUNK_SIZE), cz = Math.floor(pz / CHUNK_SIZE);
+  const needed = new Set();
+  for (let i = -VIEW_RADIUS; i <= VIEW_RADIUS; i++) {
+    for (let j = -VIEW_RADIUS; j <= VIEW_RADIUS; j++) {
+      const kx = cx + i, kz = cz + j, key = `${kx},${kz}`;
+      needed.add(key);
+      if (!activeChunks.has(key)) {
+        const hash = Math.abs((kx * 73856093) ^ (kz * 19349663));
+        const chunk = cityTemplates.length ? cityTemplates[hash % cityTemplates.length].clone() : createPlaceholderChunk();
+        if (cityTemplates.length) chunk.rotation.y = (hash % 4) * (Math.PI / 2);
+        chunk.position.set(kx * CHUNK_SIZE, 0, kz * CHUNK_SIZE);
+        S.add(chunk); activeChunks.set(key, chunk);
+      }
+    }
+  }
+  for (const [key, chunk] of activeChunks.entries()) {
+    if (!needed.has(key)) { S.remove(chunk); activeChunks.delete(key); }
+  }
+}
+
+Promise.all([
+  tryLoadList(CANDIDATES.cityA),
+  tryLoadList(CANDIDATES.cityB),
+  tryLoadList(CANDIDATES.bus)
+]).then(([cA, cB, bModel]) => {
+  if (cA) cityTemplates.push(normalizeModel(cA, CHUNK_SIZE));
+  if (cB) cityTemplates.push(normalizeModel(cB, CHUNK_SIZE));
+  if (bModel) setBusModel(bModel);
+  $('status').textContent = (bModel ? 'تم تحميل ميكروباص بورسعيد! ' : '') +
+    (cityTemplates.length ? `تم تحميل ${cityTemplates.length} مدينة.` : 'اختر الملفات من الأزرار أو ضعها جنب index.html.');
+  updateChunks(0, 0);
+});
+
+
+
+// ======================================================
+// المشاة في الشارع + ركاب المحطة (يشاوروا وبعدين يركبوا جوه)
+// ======================================================
+const walkers = [];
+const palette = [0xd14b4b, 0x2f8f83, 0x3b5998, 0xe8e4dc, 0x8f5b2f, 0x5c4d7d];
+for (let i = 0; i < 20; i++) {
+  const p = createRealisticPerson({
+    shirtColor: palette[i % palette.length],
+    hasHijab: i % 3 === 0,
+    bagColor: i % 4 === 0 ? 0x4a3525 : null
+  });
+  p.root.position.set((Math.random() - 0.5) * 180, 0, (Math.random() - 0.5) * 180);
+  S.add(p.root);
+  walkers.push({ p, speed: 1.5 + Math.random() * 0.9, dir: Math.random() * Math.PI * 2, phase: Math.random() * 10 });
+}
+
+const goal = new T.Group(); S.add(goal);
+const gm = new T.MeshBasicMaterial({ color: 0xffc940, transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide });
+const ring = new T.MeshBasicMaterial({ color: 0xffd86b, transparent: true, opacity: 0.88, side: T.DoubleSide });
+const gCyl = new T.Mesh(new T.CylinderGeometry(5.4, 5.4, 11, 32, 1, true), gm); gCyl.position.y = 5.5; goal.add(gCyl);
+const gRing = new T.Mesh(new T.RingGeometry(4.7, 5.4, 32), ring); gRing.rotation.x = -Math.PI / 2; gRing.position.y = 0.08; goal.add(gRing);
+
+// رصيف واضح يقف عليه الركاب بجانب الطريق
+const curbMat = new T.MeshStandardMaterial({ color: 0x8b8e94, roughness: 0.88 });
+const curbEdgeMat = new T.MeshStandardMaterial({ color: 0xe6b835, roughness: 0.65 });
+const curbPlatform = new T.Mesh(new T.BoxGeometry(11.6, 0.24, 2.2), curbMat);
+curbPlatform.position.set(0, 0.12, 6.2);
+curbPlatform.receiveShadow = true;
+curbPlatform.castShadow = true;
+goal.add(curbPlatform);
+
+const curbStripe = new T.Mesh(new T.BoxGeometry(11.6, 0.05, 0.26), curbEdgeMat);
+curbStripe.position.set(0, 0.25, 5.22);
+goal.add(curbStripe);
+
+const waitingPeople = [];
+const WAITING_DEFS = [
+  { col: 0xd14b4b, hijab: true,  distFactor: 0.85, xOff: -2.6 },
+  { col: 0x2f8f83, hijab: false, distFactor: 1.00, xOff:  0.0 },
+  { col: 0xe8e4dc, hijab: false, distFactor: 1.20, xOff:  2.6 }
+];
+WAITING_DEFS.forEach((cfg, i) => {
+  const p = createRealisticPerson({ shirtColor: cfg.col, hasHijab: cfg.hijab });
+  p.root.position.set(cfg.xOff, 0.24, 6.25);
+  p.root.rotation.y = Math.PI; // مواجهة الطريق والميكروباص
+  goal.add(p.root);
+  waitingPeople.push({ p, phase: i * 1.1, distFactor: cfg.distFactor, fare: 15 });
+});
+
+// ======================================================
+// كلام الركاب المصري (صوت TTS عربي + فقاعة كلام)
+// ======================================================
+const PICKUP_LINES = [
+  'على بركة الله يا أسطى، افتح الباب!',
+  'وسّع شوية يا حاج، إحنا في خط بورسعيد!',
+  'يلا يا ريس، ورايا مشوار مهم.',
+  'متنساش تشغّل الكاسيت يا أسطى!'
+];
+const DROP_LINES = [
+  'الله ينور يا أسطى، خد الأجرة أهي.',
+  'كتر خيرك، وصلتنا بالسلامة.',
+  'تسلم إيدك يا ريس، حسابك كامل.',
+  'على الله دايماً، سلام عليكم.'
+];
+const BUMP_LINES = [
+  'حاسب يا أسطى هتودينا في داهية!',
+  'إيه السواقة دي؟ براحة شوية!',
+  'صلي على النبي يا ريس!'
+];
+
+let bubbleTimer = 0;
+function sayEgyptian(list) {
+  const line = list[Math.floor(Math.random() * list.length)];
+  const b = $('bubble');
+  b.textContent = '💬 ' + line;
+  b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => b.classList.remove('show'), 3600);
+
+  if ('speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = 'ar-EG';
+      u.rate = 1.05;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+}
+
+function setPassengersInside(inside) {
+  seatedPassengers.forEach(({ person }) => { person.root.visible = inside; });
+  waitingPeople.forEach(({ p }) => { p.root.visible = !inside; });
+}
+
+// ======================================================
+// التحكم والفيزياء
+// ======================================================
+let x = 0, z = 0, h = 0, v = 0, money = 0, time = 90, carry = false, hold = 0, on = false, camMode = 0, fare = 45, crashCd = 0;
+const BASE_FARE_PER_PERSON = 15;
+let passengerFares = waitingPeople.map(() => BASE_FARE_PER_PERSON);
+
+function calcGroupFare(distMeters) {
+  // 15 جنيه لكل فرد + زيادة حسب مسافة كل شخص
+  const distPerPerson = Math.round(distMeters / 28);
+  passengerFares = waitingPeople.map(w => BASE_FARE_PER_PERSON + Math.round(distPerPerson * w.distFactor));
+  return passengerFares.reduce((sum, f) => sum + f, 0);
+}
+
+function placeGoal() {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 90 + Math.random() * 140;
+  goal.position.set(x + Math.sin(angle) * dist, 0, z + Math.cos(angle) * dist);
+  goal.rotation.y = angle + Math.PI / 2;
+  const col = carry ? 0x4dff88 : 0xffc940;
+  gm.color.set(col); ring.color.set(col);
+  fare = carry ? (fare || passengerFares.reduce((s, n) => s + n, 0)) : calcGroupFare(dist);
+}
+placeGoal();
+
+const key = {};
+const kmap = { ArrowUp: 'g', ArrowDown: 'b', ArrowLeft: 'l', ArrowRight: 'r' };
+for (const [ev, val] of [['keydown', 1], ['keyup', 0]]) addEventListener(ev, e => {
+  if (kmap[e.key]) { key[kmap[e.key]] = val; e.preventDefault(); }
+  if (ev === 'keydown' && e.code === 'Space') { e.preventDefault(); triggerHorn(); }
+});
+document.querySelectorAll('[data-k]').forEach(b => {
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); key[b.dataset.k] = 1; };
+  b.onpointerup = b.onpointercancel = () => key[b.dataset.k] = 0;
+});
+// 0: خارجية خلفية، 1: سينمائية، 2: داخل المقصورة مع الركاب
+$('cam').onclick = () => { camMode = (camMode + 1) % 3; };
+
+let ac, engLow, engMid, engGain, noiseGain, carMuted = false, paused = false, handbrake = false, steerMode = 'arrows', wheelSteer = 0;
+const quranAudio = new Audio('https://stream.radiojar.com/8s5u5tpdtwzuv');
+quranAudio.crossOrigin = 'anonymous';
+quranAudio.preload = 'none';
+let radioPlaying = false;
+
+function initCarAudio() {
+  if (ac) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  ac = new Ctx();
+  engGain = ac.createGain();
+  engGain.gain.value = 0;
+  engGain.connect(ac.destination);
+
+  // صوت محرك ديزل/ميكروباص واقعي عبر ترددين منخفضين + فلتر
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 240;
+  lp.connect(engGain);
+
+  engLow = ac.createOscillator();
+  engLow.type = 'sawtooth';
+  engLow.frequency.value = 42;
+  const gLow = ac.createGain(); gLow.gain.value = 0.55;
+  engLow.connect(gLow).connect(lp);
+  engLow.start();
+
+  engMid = ac.createOscillator();
+  engMid.type = 'triangle';
+  engMid.frequency.value = 84;
+  const gMid = ac.createGain(); gMid.gain.value = 0.35;
+  engMid.connect(gMid).connect(lp);
+  engMid.start();
+
+  // ضجيج طريق خفيف
+  const bufSize = ac.sampleRate * 2;
+  const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+  const noise = ac.createBufferSource();
+  noise.buffer = buf; noise.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 650;
+  noiseGain = ac.createGain(); noiseGain.gain.value = 0.03;
+  noise.connect(bp).connect(noiseGain).connect(engGain);
+  noise.start();
+}
+
+function triggerHorn() {
+  if (!ac || carMuted) return;
+  for (const f of [392, 494]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = f; g.gain.value = 0.09;
+    o.connect(g).connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.35);
+  }
+}
+const hornEl = $('horn');
+let hornDragId = null, hornStartX = 0, hornStartY = 0, hornOrigLeft = 18, hornOrigTop = null, hornMoved = false;
+hornEl.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  hornDragId = e.pointerId;
+  hornEl.setPointerCapture(e.pointerId);
+  const rect = hornEl.getBoundingClientRect();
+  hornStartX = e.clientX;
+  hornStartY = e.clientY;
+  hornOrigLeft = rect.left;
+  hornOrigTop = rect.top;
+  hornMoved = false;
+  hornEl.style.left = rect.left + 'px';
+  hornEl.style.top = rect.top + 'px';
+  hornEl.style.bottom = 'auto';
+  hornEl.style.right = 'auto';
+  hornEl.classList.add('dragging');
+  triggerHorn();
+});
+hornEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== hornDragId) return;
+  const dx = e.clientX - hornStartX;
+  const dy = e.clientY - hornStartY;
+  if (Math.hypot(dx, dy) > 6) hornMoved = true;
+  if (!hornMoved) return;
+  const maxX = Math.max(8, window.innerWidth - hornEl.offsetWidth - 8);
+  const maxY = Math.max(8, window.innerHeight - hornEl.offsetHeight - 8);
+  const nx = Math.max(8, Math.min(maxX, hornOrigLeft + dx));
+  const ny = Math.max(8, Math.min(maxY, hornOrigTop + dy));
+  hornEl.style.left = nx + 'px';
+  hornEl.style.top = ny + 'px';
+});
+const releaseHorn = e => {
+  if (e.pointerId !== hornDragId) return;
+  hornDragId = null;
+  hornEl.classList.remove('dragging');
+};
+hornEl.addEventListener('pointerup', releaseHorn);
+hornEl.addEventListener('pointercancel', releaseHorn);
+
+function syncRadioUI() {
+  $('radioBtn').classList.toggle('playing', radioPlaying);
+  $('radioBtn').textContent = radioPlaying ? '📻 قرآن شغال' : '📻 قرآن';
+  $('radioOnBtn').classList.toggle('active', radioPlaying);
+  $('radioOffBtn').classList.toggle('active', !radioPlaying);
+}
+async function setRadio(enable) {
+  if (enable) {
+    try { await quranAudio.play(); radioPlaying = true; }
+    catch (_) { radioPlaying = false; $('status').textContent = 'تعذر تشغيل بث إذاعة القرآن الآن.'; }
+  } else {
+    quranAudio.pause(); radioPlaying = false;
+  }
+  syncRadioUI();
+}
+$('radioBtn').onclick = () => setRadio(!radioPlaying);
+$('radioOnBtn').onclick = () => setRadio(true);
+$('radioOffBtn').onclick = () => setRadio(false);
+
+function setSteerMode(mode) {
+  steerMode = mode;
+  $('modeArrows').classList.toggle('active', mode === 'arrows');
+  $('modeWheel').classList.toggle('active', mode === 'wheel');
+  $('arrowsPad').style.display = mode === 'arrows' ? 'flex' : 'none';
+  $('wheelWrap').classList.toggle('show', mode === 'wheel');
+}
+$('modeArrows').onclick = () => setSteerMode('arrows');
+$('modeWheel').onclick = () => setSteerMode('wheel');
+
+function setCarMuted(muted) {
+  carMuted = muted;
+  $('carSoundOn').classList.toggle('active', !muted);
+  $('carSoundOff').classList.toggle('active', muted);
+  if (engGain && ac) engGain.gain.setTargetAtTime(muted ? 0 : 0.08, ac.currentTime, 0.05);
+}
+$('carSoundOn').onclick = () => setCarMuted(false);
+$('carSoundOff').onclick = () => setCarMuted(true);
+
+function setPaused(state) {
+  paused = state;
+  $('pauseMenu').classList.toggle('show', paused);
+}
+$('pauseBtn').onclick = () => { if (on) setPaused(!paused); };
+$('resumeBtn').onclick = () => setPaused(false);
+$('restartBtn').onclick = () => {
+  setPaused(false);
+  time = 90; money = 0; v = 0; hold = 0; carry = false; handbrake = false;
+  $('handbrakeBtn').classList.remove('engaged');
+  passengerFares = waitingPeople.map(() => BASE_FARE_PER_PERSON); setPassengersInside(false); placeGoal();
+};
+
+// فرامل اليد
+$('handbrakeBtn').onpointerdown = e => {
+  e.preventDefault();
+  handbrake = !handbrake;
+  $('handbrakeBtn').classList.toggle('engaged', handbrake);
+};
+
+// تفعيل حالة الضغط البصرية للدواسات
+document.querySelectorAll('.pedal[data-k]').forEach(b => {
+  b.addEventListener('pointerdown', () => b.classList.add('active'));
+  b.addEventListener('pointerup', () => b.classList.remove('active'));
+  b.addEventListener('pointercancel', () => b.classList.remove('active'));
+});
+
+// تحكم الطارة باللمس
+let wheelActiveId = null, wheelStartAngle = 0, wheelAngle = 0;
+const wheelEl = $('wheel');
+wheelEl.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  wheelActiveId = e.pointerId;
+  wheelEl.setPointerCapture(e.pointerId);
+  const rect = wheelEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  wheelStartAngle = Math.atan2(e.clientY - cy, e.clientX - cx) - wheelAngle;
+});
+wheelEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== wheelActiveId) return;
+  const rect = wheelEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const ang = Math.atan2(e.clientY - cy, e.clientX - cx) - wheelStartAngle;
+  wheelAngle = Math.max(-1.1, Math.min(1.1, ang));
+  wheelSteer = wheelAngle / 1.1;
+  wheelEl.style.transform = `rotate(${wheelAngle}rad)`;
+});
+const releaseWheel = e => {
+  if (e.pointerId !== wheelActiveId) return;
+  wheelActiveId = null; wheelAngle = 0; wheelSteer = 0;
+  wheelEl.style.transform = 'rotate(0rad)';
+};
+wheelEl.addEventListener('pointerup', releaseWheel);
+wheelEl.addEventListener('pointercancel', releaseWheel);
+
+$('go').onclick = () => {
+  enterFullscreenLandscape();
+  try { initCarAudio(); if (ac && ac.state === 'suspended') ac.resume(); } catch (_) {}
+  time = 90; money = 0; v = 0; hold = 0; carry = false; handbrake = false; paused = false;
+  $('handbrakeBtn').classList.remove('engaged');
+  setPassengersInside(false); on = true;
+  placeGoal(); $('start').style.display = 'none';
+};
+
+const clock = new T.Clock(), look = new T.Vector3(), want = new T.Vector3();
+const mc = $('map').getContext('2d');
+function radar() {
+  mc.clearRect(0, 0, 236, 236);
+  mc.strokeStyle = 'rgba(255,255,255,0.22)'; mc.lineWidth = 2;
+  mc.beginPath(); mc.arc(118, 118, 80, 0, Math.PI * 2); mc.stroke();
+  const dx = (goal.position.x - x) * 0.45, dz = (goal.position.z - z) * 0.45;
+  mc.fillStyle = carry ? '#4dff88' : '#ffc940';
+  mc.beginPath(); mc.arc(Math.max(18, Math.min(218, 118 - dx)), Math.max(18, Math.min(218, 118 - dz)), 10, 0, 7); mc.fill();
+  mc.fillStyle = '#fff'; mc.beginPath(); mc.arc(118, 118, 8, 0, 7); mc.fill();
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05), now = clock.elapsedTime;
+  if (on && !paused) {
+    if (handbrake) {
+      v *= Math.max(0, 1 - 4.2 * dt);
+      if (Math.abs(v) < 0.25) v = 0;
+    } else {
+      if (key.g) v += 16 * dt;
+      if (key.b) v -= (v > 0 ? 34 : 11) * dt;
+      v *= 1 - (key.g || key.b ? 0.24 : 0.85) * dt;
+      v = Math.max(-10, Math.min(38, v));
+    }
+    const steerInput = steerMode === 'wheel' ? -wheelSteer : ((key.l ? 1 : 0) - (key.r ? 1 : 0));
+    h += steerInput * 1.95 * dt * Math.max(-1, Math.min(1, v / 9));
+    x += Math.sin(h) * v * dt; z += Math.cos(h) * v * dt;
+
+    updateChunks(x, z);
+    ground.position.set(x, -0.05, z);
+
+    const near = Math.hypot(goal.position.x - x, goal.position.z - z) < 7.2 && Math.abs(v) < 5;
+    hold = near ? hold + dt : 0;
+    if (hold > 0.9) {
+      hold = 0;
+      if (carry) {
+        money += fare; time += 25; carry = false;
+        setPassengersInside(false);
+        sayEgyptian(DROP_LINES);
+      } else {
+        carry = true;
+        setPassengersInside(true);
+        sayEgyptian(PICKUP_LINES);
+      }
+      placeGoal();
+    }
+    if (!paused) time -= dt;
+    if (time <= 0) {
+      time = 0; on = false;
+      $('go').textContent = 'العب تاني';
+      $('start').querySelector('p').textContent = 'الوقت خلص! جمعت ' + money + ' جنيه';
+      $('start').style.display = 'flex';
+    }
+  }
+
+  // أنيميشن المشاة والركاب
+  walkers.forEach(w => {
+    w.p.root.position.x += Math.sin(w.dir) * w.speed * dt;
+    w.p.root.position.z += Math.cos(w.dir) * w.speed * dt;
+    w.p.root.rotation.y = w.dir;
+    animatePerson(w.p, 'walk', now * 4.5, w.phase);
+    if (Math.hypot(w.p.root.position.x - x, w.p.root.position.z - z) > 130) {
+      w.p.root.position.set(x + (Math.random() - 0.5) * 140, 0, z + (Math.random() - 0.5) * 140);
+      w.dir = Math.random() * Math.PI * 2;
+    }
+  });
+  waitingPeople.forEach(({ p, phase }) => animatePerson(p, 'wave', now * 1.4, phase));
+  seatedPassengers.forEach(({ person, phase }) => {
+    if (person.root.visible) animatePerson(person, 'sit', now * (1 + Math.abs(v) * 0.12), phase);
+  });
+  animatePerson(driver, 'sit', now * 1.2, 0.4);
+
+  crashCd -= dt;
+  if (ac && engLow && engMid && engGain) {
+    const rpm = 40 + Math.abs(v) * 4.8 + (key.g && !handbrake ? 22 : 0);
+    engLow.frequency.setTargetAtTime(rpm, ac.currentTime, 0.06);
+    engMid.frequency.setTargetAtTime(rpm * 2.02, ac.currentTime, 0.06);
+    const targetGain = (!on || paused || carMuted) ? 0 : (0.045 + (key.g && !handbrake ? 0.045 : 0));
+    engGain.gain.setTargetAtTime(targetGain, ac.currentTime, 0.08);
+    if (noiseGain) noiseGain.gain.setTargetAtTime(Math.min(0.14, Math.abs(v) * 0.004), ac.currentTime, 0.08);
+  }
+  radar();
+
+  bus.position.set(x, Math.abs(v) > 1 ? Math.sin(now * 14) * 0.025 : 0, z);
+  bus.rotation.y = h;
+
+  const fx = Math.sin(h), fz = Math.cos(h);
+  if (camMode === 2) {
+    // كاميرا داخل الميكروباص ترى السائق والركاب والطريق
+    want.set(x - fx * 0.35, 2.25, z - fz * 0.35);
+    C.position.lerp(want, 1 - Math.exp(-12 * dt));
+    look.set(x + fx * 18, 1.5, z + fz * 18);
+  } else {
+    const a = h + (camMode === 1 || !on ? 2.4 + Math.sin(now * 0.3) * 0.7 : 0);
+    const d = camMode === 1 || !on ? 12 : 14;
+    want.set(x - Math.sin(a) * d, camMode === 1 || !on ? 4.2 : 7.2, z - Math.cos(a) * d);
+    C.position.lerp(want, 1 - Math.exp(-4.5 * dt));
+    look.set(x + fx * 4, 2, z + fz * 4);
+  }
+  C.lookAt(look);
+
+  sun.position.set(x + 80, 60, z - 50); sun.target.position.set(x, 0, z);
+  gm.opacity = 0.22 + Math.sin(now * 4) * 0.12;
+  const gx = goal.position.x - x, gz = goal.position.z - z;
+  $('arrow').style.transform = `rotate(${h - Math.atan2(gx, gz)}rad)`;
+  const perPersonHint = passengerFares.map(f => f + 'ج').join('+');
+  $('text').textContent = (hold ? 'استنى… ' : carry ? 'وصّل الركاب ' : 'حمّل الركاب (ع الرصيف) - ') +
+    Math.round(Math.hypot(gx, gz)) + ' م، الأجرة ' + fare + ' ج (' + perPersonHint + ')';
+  $('money').textContent = '💰 ' + money + ' جنيه';
+  $('speed').textContent = '⚡ ' + Math.round(Math.abs(v) * 3.6) + ' كم/س';
+  $('time').textContent = '⏱ ' + Math.ceil(time) + ' ثانية';
+  R.render(S, C);
+}
+
+// ======================================================
+// ملء الشاشة التلقائي عند لمس الشاشة + تفضيل الوضع الأفقي
+// ======================================================
+let autoFsDone = false;
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+async function enterFullscreenLandscape() {
+  const root = document.documentElement;
+  try {
+    if (!isFullscreen()) {
+      if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    }
+  } catch (_) {}
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch (_) {}
+  checkOrientationHint();
+}
+function checkOrientationHint() {
+  const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 900;
+  $('rotateHint').classList.toggle('show', portrait && on);
+}
+$('fsBtn').onclick = enterFullscreenLandscape;
+$('forceLandscape').onclick = enterFullscreenLandscape;
+addEventListener('resize', checkOrientationHint);
+addEventListener('orientationchange', () => setTimeout(checkOrientationHint, 180));
+
+// أول ضغطة على الشاشة تملأ الشاشة تلقائياً (مع استثناء أزرار اختيار الملفات)
+document.addEventListener('pointerdown', e => {
+  if (autoFsDone) return;
+  if (e.target.closest('.file-btn')) return;
+  autoFsDone = true;
+  enterFullscreenLandscape();
+}, { passive: true });
+
+frame();
+</script>
+</body>
+</html>
